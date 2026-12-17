@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exit Room: Der Schlitten muss starten!</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#0f2140; --night2:#1b3563; --card:#fff; --ink:#1d2433; --muted:#5b6475; --line:#dfe4ec;
+  --red:#c62828; --green:#1a7f45; --gold:#e0a800; --blue:#1f5fbf; --orange:#e67e00;
+  --okbg:#e7f6ec; --badbg:#fdeaea; --tipbg:#fff6dc;
+}
+*{box-sizing:border-box}
+html,body{margin:0;color:var(--ink);font-family:Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:17px;line-height:1.45}
+body{background:linear-gradient(180deg,var(--night) 0%,var(--night2) 100%);min-height:100vh;background-attachment:fixed}
+button{font-family:inherit;font-size:1rem;touch-action:manipulation;cursor:pointer}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.flake{position:absolute;top:-20px;color:#fff;opacity:.75;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) translateX(30px)}}
+@media (prefers-reduced-motion: reduce){.flake{display:none}}
+header{position:sticky;top:0;z-index:5;background:rgba(10,24,48,.93);color:#fff;padding:10px 16px;border-bottom:3px solid var(--red)}
+.hrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;max-width:980px;margin:0 auto}
+h1{font-family:"Mountains of Christmas",Nunito,serif;font-size:1.7rem;margin:0;line-height:1.1;flex:1 1 260px}
+.timer{font-weight:800;font-size:1.25rem;background:#fff;color:var(--night);border-radius:10px;padding:4px 12px;min-width:92px;text-align:center}
+.timer.low{background:var(--red);color:#fff}
+.letters{display:flex;gap:5px;flex-wrap:wrap}
+.lt{width:34px;height:40px;border-radius:7px;background:rgba(255,255,255,.12);border:2px dashed rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.2rem;color:#fff}
+.lt.got{background:var(--gold);border:2px solid #fff3c4;color:var(--night)}
+.progress{height:8px;background:rgba(255,255,255,.2);border-radius:4px;overflow:hidden;max-width:980px;margin:8px auto 0}
+.progress>div{height:100%;background:linear-gradient(90deg,var(--green),#5cc98a);transition:width .4s}
+main{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:16px 14px 60px}
+.card{background:var(--card);border-radius:16px;padding:16px 18px;margin-bottom:14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.story{background:#fff8ec;border-left:6px solid var(--red);border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.story .who{font-weight:800;color:var(--red)}
+.st-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.st-badge{background:var(--red);color:#fff;border-radius:20px;padding:3px 12px;font-weight:800;font-size:.9rem;white-space:nowrap}
+.st-badge.riddle{background:var(--green)}
+.st-head h2{margin:0;font-size:1.2rem}
+.step{border-top:1px dashed var(--line);padding:12px 0 6px}
+.step:first-of-type{border-top:none}
+.step .num{display:inline-block;min-width:26px;height:26px;border-radius:13px;background:var(--blue);color:#fff;text-align:center;font-weight:800;font-size:.85rem;line-height:26px;margin-right:6px}
+.step.done .num{background:var(--green)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+input.f{font-family:inherit;font-size:18px;min-height:46px;padding:6px 10px;border:2px solid #b9c3d3;border-radius:10px;width:230px;max-width:100%}
+input.f.short{width:120px}
+input.f:focus{outline:none;border-color:var(--blue)}
+input.f.ok{border-color:var(--green);background:var(--okbg)}
+input.f.bad{border-color:var(--red);background:var(--badbg)}
+.preview{color:var(--muted);font-size:.95rem;min-height:1.4em}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.b{min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--line);background:#fff;font-weight:700;color:var(--ink)}
+.b.main{background:var(--blue);border-color:var(--blue);color:#fff}
+.b.go{background:var(--green);border-color:var(--green);color:#fff}
+.b.red{background:var(--red);border-color:var(--red);color:#fff}
+.b:disabled{opacity:.45;cursor:default}
+.opt{display:block;width:100%;text-align:left;min-height:52px;margin:6px 0;padding:8px 14px;border-radius:10px;border:2px solid var(--line);background:#fff;font-size:1.02rem;color:var(--ink)}
+.opt.sel{border-color:var(--blue);background:#eef3fb}
+.opt.ok{border-color:var(--green);background:var(--okbg)}
+.opt.bad{border-color:var(--red);background:var(--badbg)}
+.wf{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.wf .tf{display:flex;gap:6px}
+.wf .tf button{min-width:76px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:#fff;font-weight:700}
+.wf .tf button.sel{border-color:var(--blue);background:#eef3fb}
+.wf .tf button.ok{border-color:var(--green);background:var(--okbg)}
+.wf .tf button.bad{border-color:var(--red);background:var(--badbg)}
+.gwrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0}
+.gcard{border:3px solid var(--line);border-radius:12px;padding:4px;background:#fff;text-align:center;font-weight:800}
+.gcard.sel{border-color:var(--blue);background:#eef3fb}
+.gcard.ok{border-color:var(--green);background:var(--okbg)}
+.gcard.bad{border-color:var(--red);background:var(--badbg)}
+.gcard svg{width:100%;height:auto;display:block;pointer-events:none}
+.order{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.order .opt{display:flex;align-items:center;gap:10px;margin:0;flex:1}
+.orow{display:flex;gap:8px;align-items:stretch}
+.listen{display:flex;align-items:center;justify-content:center;min-height:52px;min-width:120px;padding:6px 12px;border-radius:10px;border:2px solid var(--green);color:var(--green);font-weight:800;text-decoration:none;background:#fff;touch-action:manipulation}
+@media (max-width:560px){.listen{min-width:0;font-size:.9rem}}
+.order .rank{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:16px;background:var(--line);font-weight:800;flex:none}
+.order .opt.sel .rank{background:var(--blue);color:#fff}
+.fb{margin-top:8px;border-radius:10px;padding:8px 12px;display:none}
+.fb.ok{display:block;background:var(--okbg);border-left:5px solid var(--green)}
+.fb.bad{display:block;background:var(--badbg);border-left:5px solid var(--red)}
+.fb.tip{display:block;background:var(--tipbg);border-left:5px solid var(--gold)}
+.fb.help{display:block;background:#eef3fb;border-left:5px solid var(--blue)}
+.fb.sol{display:block;background:#f3eefb;border-left:5px solid #7b4fc4}
+.plot{max-width:520px;margin:8px auto}
+.plot svg{width:100%;height:auto;display:block}
+.formula{background:#eef3fb;border-left:5px solid var(--blue);border-radius:8px;padding:8px 12px;margin:6px 0;overflow-x:auto}
+.merke{border:3px solid var(--orange);border-radius:12px;padding:10px 14px;margin:10px 0;background:#fffaf2}
+.merke h3{margin:0 0 6px;color:var(--orange)}
+.shot{display:none;background:#ffe08a;border:3px solid var(--orange);border-radius:12px;padding:10px 14px;margin:10px 0;font-weight:700;animation:pulse 1.2s ease-in-out 3}
+.shot.on{display:block}
+.shot small{display:block;font-weight:600;margin-top:4px}
+@keyframes pulse{50%{transform:scale(1.02)}}
+.unlock{text-align:center;padding:14px;border-radius:14px;background:linear-gradient(135deg,#fff7d6,#ffe9a8);border:3px solid var(--gold);margin-top:12px}
+.unlock .big{display:inline-flex;align-items:center;justify-content:center;width:64px;height:72px;border-radius:12px;background:var(--red);color:#fff;font-size:2.2rem;font-weight:800;margin:6px 0;box-shadow:0 4px 0 #8e1b1b}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+.tile{width:52px;height:60px;border-radius:10px;border:none;background:var(--gold);color:var(--night);font-size:1.6rem;font-weight:800;box-shadow:0 3px 0 #a37a00}
+.tile:disabled{opacity:.25}
+.slots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.slot{width:46px;height:54px;border-radius:8px;border:2px dashed #b9c3d3;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:800;background:#fff}
+.slot.ok{border:2px solid var(--green);background:var(--okbg)}
+.center{text-align:center}
+.intro h2{font-family:"Mountains of Christmas",Nunito,serif;font-size:2rem;margin:0 0 6px;color:var(--red)}
+.kbd{color:var(--muted);font-size:.9rem}
+@media (hover:hover){.b:hover,.opt:hover,.gcard:hover{filter:brightness(.97)}}
+@media (max-width:860px){
+  .gwrap{grid-template-columns:repeat(2,minmax(0,1fr))}
+  h1{font-size:1.4rem}
+  .lt{width:28px;height:34px;font-size:1rem}
+}
+</style>
+</head>
+<body>
+<div id="snow"></div>
+<header>
+  <div class="hrow">
+    <h1>🎄 Exit Room: Der Schlitten muss starten!</h1>
+    <div class="letters" id="letters"></div>
+    <div class="timer" id="timer">35:00</div>
+  </div>
+  <div class="progress"><div id="bar" style="width:0%"></div></div>
+</header>
+<main id="main"></main>
+
+<script>
+"use strict";
+const R = String.raw;
+const $ = s => document.querySelector(s);
+
+/* ---------- Mathe-Hilfen ---------- */
+// Zahl einlesen: Komma, verschiedene Minuszeichen, Brüche wie 3/2
+function parseNum(s){
+  if(s==null) return NaN;
+  s = String(s).trim().replace(/[−–]/g,'-').replace(/\s+/g,'').replace(',', '.');
+  if(s.startsWith('+')) s = s.slice(1);
+  const m = s.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);
+  if(m) return parseFloat(m[1])/parseFloat(m[2]);
+  if(!/^-?\d*(?:\.\d+)?$/.test(s) || s===''||s==='-') return NaN;
+  return parseFloat(s);
+}
+// kleiner Term-Parser (Variable h oder x), implizite Multiplikation, ^, Klammern
+function parseTerm(src, v){
+  let s = String(src).toLowerCase().replace(/[−–]/g,'-').replace(/[·∙×]/g,'*').replace(/²/g,'^2').replace(/³/g,'^3').replace(/\s+/g,'');
+  s = s.replace(/(\d),(\d)/g,'$1.$2');
+  const toks=[]; let i=0;
+  while(i<s.length){
+    const c=s[i];
+    if(/[0-9.]/.test(c)){ let j=i; while(j<s.length && /[0-9.]/.test(s[j])) j++; toks.push({t:'n',v:parseFloat(s.slice(i,j))}); i=j; continue; }
+    if(c===v){ toks.push({t:'v'}); i++; continue; }
+    if('+-*/^()'.includes(c)){ toks.push({t:c}); i++; continue; }
+    throw new Error('Zeichen „'+c+'“ ist nicht erlaubt.');
+  }
+  // implizite Multiplikation einfügen
+  const T=[];
+  for(let k=0;k<toks.length;k++){
+    const a=toks[k], b=toks[k+1]; T.push(a);
+    if(b && (a.t==='n'||a.t==='v'||a.t===')') && (b.t==='n'||b.t==='v'||b.t==='(')) T.push({t:'*'});
+  }
+  let p=0;
+  const peek=()=>T[p], eat=t=>{ if(T[p]&&T[p].t===t){p++;return true;} return false; };
+  function expr(){ let n=term(); while(peek()&&(peek().t==='+'||peek().t==='-')){ const o=T[p++].t; const r=term(); const l=n; n= o==='+'? x=>l(x)+r(x) : x=>l(x)-r(x);} return n; }
+  function term(){ let n=unary(); while(peek()&&(peek().t==='*'||peek().t==='/')){ const o=T[p++].t; const r=unary(); const l=n; n= o==='*'? x=>l(x)*r(x) : x=>l(x)/r(x);} return n; }
+  function unary(){ if(eat('-')){ const u=unary(); return x=>-u(x);} if(eat('+')) return unary(); return power(); }
+  function power(){ const b=atom(); if(eat('^')){ const e=unary(); return x=>Math.pow(b(x),e(x)); } return b; }
+  function atom(){ const t=T[p++]; if(!t) throw new Error('Der Term ist unvollständig.');
+    if(t.t==='n') return ()=>t.v; if(t.t==='v') return x=>x;
+    if(t.t==='('){ const e=expr(); if(!eat(')')) throw new Error('Eine Klammer fehlt.'); return e; }
+    throw new Error('Der Term ist unvollständig.'); }
+  const f=expr(); if(p<T.length) throw new Error('Der Term ist unvollständig.');
+  return f;
+}
+function sameTerm(f,g){ return [-1.7,-0.6,0.3,0.9,1.8,2.6].every(x=>{ const a=f(x),b=g(x); return isFinite(a)&&Math.abs(a-b)<1e-7*(1+Math.abs(b)); }); }
+function texTerm(s){ return String(s).replace(/[−–]/g,'-').replace(/\*/g,'\\cdot ').replace(/(\d),(\d)/g,'$1{,}$2').replace(/(\d)\.(\d)/g,'$1{,}$2'); }
+const fmt = x => (Math.round(x*1000)/1000).toString().replace('.',',').replace('-','−');
+
+/* ---------- SVG-Koordinatensystem ---------- */
+function plot(o){
+  const {xmin,xmax,ymin,ymax,u=40,pieces=[],x0=null,labels=[]}=o;
+  const W=(xmax-xmin)*u, H=(ymax-ymin)*u, P=18;
+  const X=x=>P+(x-xmin)*u, Y=y=>P+(ymax-y)*u;
+  let g=`<svg viewBox="0 0 ${W+2*P} ${H+2*P}" xmlns="http://www.w3.org/2000/svg" font-family="Nunito,sans-serif">`;
+  g+=`<rect x="${P}" y="${P}" width="${W}" height="${H}" fill="#fff"/>`;
+  for(let x=xmin;x<=xmax+1e-9;x+=0.5){ const full=Math.abs(x-Math.round(x))<1e-9; g+=`<line x1="${X(x)}" y1="${P}" x2="${X(x)}" y2="${P+H}" stroke="${full?'#c9d3e3':'#e8edf5'}" stroke-width="1"/>`; }
+  for(let y=ymin;y<=ymax+1e-9;y+=0.5){ const full=Math.abs(y-Math.round(y))<1e-9; g+=`<line x1="${P}" y1="${Y(y)}" x2="${P+W}" y2="${Y(y)}" stroke="${full?'#c9d3e3':'#e8edf5'}" stroke-width="1"/>`; }
+  // Achsen mit Pfeilen
+  g+=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>`;
+  g+=`<line x1="${P}" y1="${Y(0)}" x2="${P+W+10}" y2="${Y(0)}" stroke="#333" stroke-width="1.6" marker-end="url(#ar)"/>`;
+  g+=`<line x1="${X(0)}" y1="${P+H}" x2="${X(0)}" y2="${P-10}" stroke="#333" stroke-width="1.6" marker-end="url(#ar)"/>`;
+  g+=`<text x="${P+W+4}" y="${Y(0)+16}" font-size="14" font-style="italic">x</text><text x="${X(0)+6}" y="${P-2}" font-size="14" font-style="italic">y</text>`;
+  for(let x=Math.ceil(xmin);x<=xmax;x++){ if(x===0) continue; g+=`<line x1="${X(x)}" y1="${Y(0)-4}" x2="${X(x)}" y2="${Y(0)+4}" stroke="#333"/><text x="${X(x)}" y="${Y(0)+17}" font-size="12" text-anchor="middle">${String(x).replace('-','−')}</text>`; }
+  for(let y=Math.ceil(ymin);y<=ymax;y++){ if(y===0) continue; g+=`<line x1="${X(0)-4}" y1="${Y(y)}" x2="${X(0)+4}" y2="${Y(y)}" stroke="#333"/><text x="${X(0)-7}" y="${Y(y)+4}" font-size="12" text-anchor="end">${String(y).replace('-','−')}</text>`; }
+  if(x0!==null) g+=`<line x1="${X(x0)}" y1="${P}" x2="${X(x0)}" y2="${P+H}" stroke="#888" stroke-dasharray="5 4" stroke-width="1.4"/>`;
+  g+=`<clipPath id="cl${o.id||''}"><rect x="${P}" y="${P}" width="${W}" height="${H}"/></clipPath><g clip-path="url(#cl${o.id||''})">`;
+  for(const pc of pieces){
+    let d=''; const n=120;
+    for(let k=0;k<=n;k++){ const x=pc.a+(pc.b-pc.a)*k/n; d+=(k?'L':'M')+X(x).toFixed(1)+','+Y(pc.f(x)).toFixed(1); }
+    g+=`<path d="${d}" fill="none" stroke="${pc.color||'#1f5fbf'}" stroke-width="${pc.w||3}" stroke-linecap="round"/>`;
+  }
+  g+='</g>';
+  for(const L of labels) g+=`<text x="${X(L.x)}" y="${Y(L.y)}" font-size="${L.size||15}" fill="${L.color||'#1f5fbf'}" font-weight="700" ${L.anchor?`text-anchor="${L.anchor}"`:''}>${L.t}</text>`;
+  for(const c of (o.crosses||[])){ const cx=X(c.x), cy=Y(c.y); g+=`<path d="M${cx-6},${cy-6}L${cx+6},${cy+6}M${cx-6},${cy+6}L${cx+6},${cy-6}" stroke="${c.color||'#c62828'}" stroke-width="2.6"/>`; }
+  return g+'</svg>';
+}
+
+/* ---------- Inhalte der Stationen ---------- */
+const LETTERS = ['E','T','R','Z','S','N','I','M','E','T'];   // Reihenfolge der Stationen
+const WORD = 'ZIMTSTERNE';
+
+// Grafiken für Station 4 (alle an der Stelle x0 = 1)
+const G3 = [
+  {k:'A', pieces:[{f:x=>x+1,a:-1,b:1},{f:x=>-x+3,a:1,b:3}], st:true, diff:false},
+  {k:'B', pieces:[{f:x=>x*x,a:-1,b:1},{f:x=>2*x-1,a:1,b:3}], st:true, diff:true},
+  {k:'C', pieces:[{f:x=>0.5*x+1,a:-1,b:1},{f:x=>0.5*x+2.5,a:1,b:3}], st:false, diff:false},
+  {k:'D', pieces:[{f:x=>-0.5*x*x+x+2,a:-1,b:3}], st:true, diff:true}
+];
+const miniPlot = g => plot({xmin:-1,xmax:3,ymin:-1,ymax:4,u:26,pieces:g.pieces.map(p=>({...p,color:'#c62828'})),x0:1,id:'m'+g.k});
+
+const STATIONS = [
+ { title:'Pelles Packliste', kind:'Station 1',
+   story:R`<span class="who">Wichtel Pelle</span> hat die Befehle für die Geschenke-Packmaschine aufgeschrieben – leider viel zu umständlich. Die Maschine versteht nur <b>zusammengefasste Terme</b>. Helft ihm!`,
+   steps:[
+    {type:'term', v:'x', simple:true, q:R`Fasse zusammen: $\;3x^2+5x-x^2-7x+4$`, ans:'2x^2-2x+4',
+     tip:R`Sortiere nach $x^2$, $x$ und Zahlen und fasse jede Sorte für sich zusammen.`,
+     help:R`$3x^2-x^2=2x^2$ und $5x-7x=\ldots$`,
+     ok:R`Richtig: $2x^2-2x+4$.`},
+    {type:'term', v:'x', simple:true, q:R`Fasse zusammen: $\;2(x-3)-(4-x)$`, ans:'3x-10',
+     tip:R`Ein Minus vor der Klammer dreht alle Vorzeichen in der Klammer um.`,
+     help:R`$2(x-3)=2x-6$ und $-(4-x)=-4+x$. Jetzt zusammenfassen.`,
+     ok:R`Richtig: $2x-6-4+x=3x-10$.`,
+     wrong:f=>{ if(sameTerm(f,parseTerm('x-10','x'))) return R`Achtung beim Minus vor der Klammer: $-(4-x)=-4+x$.`; return null; }},
+    {type:'term', v:'x', simple:true, q:R`Fasse zusammen: $\;(x+2)^2-x(x-1)$`, ans:'5x+4',
+     tip:R`Binomische Formel für $(x+2)^2$, dann die zweite Klammer ausmultiplizieren – und an das Minus davor denken.`,
+     help:R`$(x+2)^2=x^2+4x+4$ und $-x(x-1)=-x^2+x$.`,
+     ok:R`Richtig: $x^2+4x+4-x^2+x=5x+4$. Die Packmaschine rattert los!`,
+     wrong:f=>{ if(sameTerm(f,parseTerm('3x+4','x'))) return R`Fast! $-x\cdot(-1)=+x$, nicht $-x$.`; return null; }}
+   ]},
+ { title:'Die eingefrorene Rechenmaschine', kind:'Station 2',
+   story:R`<span class="who">Ida (Chef-Ingenieurin der Wichtelwerkstatt):</span> „Der Flugcomputer rechnet mit Differenzenquotienten – aber bei der Kälte ist ihm das Kürzen eingefroren. Vereinfacht die Terme für ihn! Wichtig: Am Ende darf kein Bruch mehr dastehen.“`,
+   steps:[
+    {type:'term', v:'h', q:R`Vereinfache für $h\neq 0$: $\;\dfrac{(2+h)^2-4}{h}$`, ans:'4+h', noDiv:true,
+     tip:R`Multipliziere $(2+h)^2$ mit der binomischen Formel aus.`,
+     help:R`$\dfrac{(2+h)^2-4}{h}=\dfrac{4+4h+h^2-4}{h}=\dfrac{4h+h^2}{h}=\dfrac{h(4+h)}{h}=\ldots$`,
+     ok:R`Richtig: $\dfrac{4h+h^2}{h}=4+h$.`},
+    {type:'term', v:'h', q:R`Vereinfache für $h\neq 0$: $\;\dfrac{3(1+h)^2-3}{h}$`, ans:'6+3h', noDiv:true,
+     tip:R`Erst die Klammer quadrieren, dann mit 3 multiplizieren – „Punkt vor Strich“.`,
+     help:R`$3(1+h)^2-3=3(1+2h+h^2)-3=3+6h+3h^2-3=6h+3h^2$. Jetzt $h$ ausklammern und kürzen.`,
+     ok:R`Richtig: $\dfrac{6h+3h^2}{h}=6+3h$.`,
+     wrong:(f)=>{ if(sameTerm(f,parseTerm('2+h','h'))) return R`Du hast die 3 vor der Klammer vergessen.`; if(sameTerm(f,parseTerm('6+h','h'))) return R`Fast! Auch $3h^2$ wird durch $h$ geteilt.`; return null; }},
+    {type:'term', v:'h', q:R`Für Profis – der Computer taut auf: Vereinfache für $h\neq 0$: $\;\dfrac{(h-1)^3+1}{h}$`, ans:'3-3h+h^2', noDiv:true,
+     tip:R`Schreibe $(h-1)^3=(h-1)^2\cdot(h-1)$ und multipliziere schrittweise aus.`,
+     help:R`$(h-1)^2=h^2-2h+1$, also $(h-1)^3=(h^2-2h+1)(h-1)=h^3-3h^2+3h-1$. Mit $+1$ bleibt $h^3-3h^2+3h$. Kürze durch $h$.`,
+     ok:R`Richtig: $\dfrac{h^3-3h^2+3h}{h}=h^2-3h+3$. Der Computer läuft wieder!`}
+   ]},
+ { title:'Der Teleport-Schlitten', kind:'Station 3',
+   story:R`<span class="who">Ida:</span> „Testflug 1 ist schiefgegangen: An der Stelle $x=2$ ist der Schlitten einfach ein Stück nach oben <i>gesprungen</i>. Die Rentiere sind noch ganz verwirrt. Die Flugbahn sieht so aus:“`,
+   steps:[
+    {type:'num', q:R`$$f(x)=\begin{cases} x^2+1 & \text{für } x\le 2\\[2pt] a\cdot x+9 & \text{für } x>2\end{cases}$$ Bestimme $a$ so, dass $f$ an der Stelle $2$ <b>stetig</b> ist. &nbsp; $a=$`, ans:-2,
+     tip:R`Stetig heißt: kein Sprung. Beide Teilterme müssen an der Stelle $2$ denselben Wert liefern.`,
+     help:R`Linker Term: $2^2+1=5$. Rechter Term: $a\cdot 2+9$. Löse $2a+9=5$.`,
+     ok:R`Richtig: $2a+9=5 \Rightarrow a=-2$. Jetzt springt der Schlitten nicht mehr.`,
+     wrongNum:v=>v===2?R`Prüfe das Vorzeichen: $2\cdot 2+9=13\neq 5$.`:null,
+     after:()=>`<div class="plot">${plot({xmin:-1,xmax:5,ymin:-1,ymax:6,u:40,x0:2,pieces:[{f:x=>x*x+1,a:-1,b:2,color:'#c62828'},{f:x=>-2*x+9,a:2,b:5,color:'#c62828'}],labels:[{x:3.4,y:4.6,t:'Flugbahn',color:'#c62828'}]})}</div>`},
+    {type:'mc', q:R`Testflug 2 mit $a=-2$: Die Rentiere sind trotzdem unzufrieden. Was passiert an der Stelle $2$? (Sieh dir den Graphen an.)`,
+     opts:['Der Schlitten springt immer noch.','Der Schlitten macht einen Knick: Die Bahn ist stetig, aber nicht „glatt“.','Der Schlitten fliegt völlig glatt weiter.'], ans:[1],
+     tip:R`Stetig ist $f$ jetzt. Achte auf die Richtung der Bahn kurz vor und kurz nach $x=2$.`,
+     help:R`Links steigt die Parabel steil an, rechts fällt die Gerade mit Steigung $-2$. Die Bahn hat eine Spitze.`,
+     ok:R`Genau: <b>Stetig</b> heißt nur „kein Sprung“. Ein <b>Knick</b> ist trotzdem möglich – dann ist $f$ dort nicht differenzierbar.`}
+   ]},
+ { title:'Weihnachtsrätsel: Wer bin ich?', kind:'Rätsel', riddle:true,
+   story:R`<span class="who">Wichtel Pelle</span> reicht euch einen Zettel aus seiner Mütze: „Ohne dieses Rätsel lasse ich euch nicht weiter!“`,
+   steps:[
+    {type:'text', q:R`<i>Ich habe Nadeln, doch nähe nie.<br>Im Winter bin ich grün wie im Sommer.<br>Im Dezember holt man mich ins Wohnzimmer und behängt mich mit Kugeln.</i><br><b>Wer bin ich?</b>`,
+     ans:['tannenbaum','tanne','weihnachtsbaum','christbaum','fichte','nordmanntanne','baum','christbaum','weihnachtsbäume','tannenbäume'],
+     tip:'Er steht an Heiligabend im Wohnzimmer.', help:'O …, o …, wie grün sind deine Blätter!',
+     ok:'Richtig – der Tannenbaum (bzw. Christbaum)!'}
+   ]},
+ { title:'Schlittenbahnen im Check', kind:'Station 4',
+   story:R`<span class="who">Ida:</span> „Wir haben vier neue Flugbahnen entworfen. Alle haben bei $x_0=1$ (gestrichelt) eine Nahtstelle. Prüft sie!“`,
+   steps:[
+    {type:'graphs', key:'st', q:R`Tippe alle Bahnen an, die an der Stelle $x_0=1$ <b>stetig</b> sind (kein Sprung).`,
+     tip:'Bei welcher Bahn müsste der Schlitten an der gestrichelten Linie springen?',
+     help:'Nur bei einer Bahn passen die beiden Stücke nicht zusammen: Dort liegt das rechte Stück höher als das linke.',
+     ok:'Richtig: A, B und D sind stetig. Bei C springt die Bahn.'},
+    {type:'graphs', key:'diff', q:R`Tippe jetzt alle Bahnen an, die an der Stelle $x_0=1$ <b>differenzierbar</b> sind (kein Sprung und kein Knick).`,
+     tip:'Bei einem Knick oder einem Sprung ist der Graph nicht differenzierbar. Achtung: Bei C haben beide Stücke zwar dieselbe Steigung …',
+     help:'A hat einen Knick (Spitze). C hat einen Sprung – auch wenn beide Geradenstücke parallel sind, ist C dort nicht differenzierbar.',
+     ok:'Richtig: Nur B und D sind differenzierbar. A hat einen Knick, C einen Sprung.'}
+   ]},
+ { title:'Der h-Methoden-Prüfstand', kind:'Station 5',
+   story:R`<span class="who">Ida:</span> „Augenmaß reicht dem Weihnachtsmann nicht. Für die Hauptroute über die Alpen will er es <i>rechnerisch</i> wissen.“`,
+   pre:R`<div class="formula">$$f(x)=\begin{cases} x^2-2x & \text{für } x\le 3\\[2pt] 4x-9 & \text{für } x>3\end{cases}$$</div>`,
+   steps:[
+    {type:'num', q:R`Berechne $f(3)$. Setze zur Kontrolle auch $3$ in den rechten Teilterm ein: Passen die Werte zusammen? &nbsp; $f(3)=$`, ans:3,
+     tip:R`Für $x\le 3$ gilt der obere Term.`, help:R`$f(3)=3^2-2\cdot 3=3$. Rechts: $4\cdot 3-9=3$. Beide passen, $f$ ist stetig an der Stelle 3.`,
+     ok:R`Richtig: $f(3)=3$, und rechts kommt auch $4\cdot 3-9=3$ heraus. Kein Sprung!`},
+    {type:'term', v:'h', q:R`Linksseitig ($h<0$): Vereinfache $\;\dfrac{f(3+h)-f(3)}{h}=\dfrac{(3+h)^2-2(3+h)-3}{h}$`, ans:'4+h', noDiv:true,
+     tip:R`Ausmultiplizieren: $(3+h)^2=9+6h+h^2$ und $-2(3+h)=-6-2h$.`,
+     help:R`Zähler: $9+6h+h^2-6-2h-3=4h+h^2$. Klammere $h$ aus und kürze.`,
+     ok:R`Richtig: $\dfrac{4h+h^2}{h}=4+h$.`},
+    {type:'num', q:R`Bestimme den linksseitigen Grenzwert: $\;\lim\limits_{h\to 0^-}(4+h)=$`, ans:4,
+     tip:R`Was bleibt von $4+h$ übrig, wenn $h$ immer näher an $0$ rückt?`, help:R`$h\to 0$, also $4+h\to 4$.`,
+     ok:R`Richtig: Der linksseitige Grenzwert ist $4$.`},
+    {type:'num', q:R`Rechtsseitig ($h>0$): $\;\lim\limits_{h\to 0^+}\dfrac{4(3+h)-9-3}{h}=$`, ans:4,
+     tip:R`Für $h>0$ liegt $3+h$ rechts von $3$, also gilt der Term $4x-9$. Vereinfache zuerst den Zähler.`,
+     help:R`$4(3+h)-9-3=12+4h-12=4h$, also $\dfrac{4h}{h}=4$.`,
+     ok:R`Richtig: $\dfrac{4h}{h}=4$, der rechtsseitige Grenzwert ist $4$.`,
+     wrongNum:v=>v===3?R`Du hast wohl $f(3)$ als Ergebnis genommen. Gesucht ist der Grenzwert des Differenzenquotienten.`:null},
+    {type:'mc', q:R`Was folgt für die Hauptroute?`,
+     opts:[R`$f$ ist an der Stelle $3$ differenzierbar, die Steigung des Graphen dort ist $4$.`,
+           R`$f$ ist an der Stelle $3$ nicht differenzierbar, weil $f$ dort abschnittsweise definiert ist.`,
+           R`$f$ ist an der Stelle $3$ differenzierbar, die Steigung dort ist $3$.`], ans:[0],
+     tip:R`Vergleiche den links- und den rechtsseitigen Grenzwert.`,
+     help:R`Beide Grenzwerte sind gleich (4). Dass $f$ abschnittsweise definiert ist, spielt keine Rolle.`,
+     ok:R`Richtig: Links- und rechtsseitiger Grenzwert stimmen überein, also ist $f$ an der Stelle 3 differenzierbar mit Steigung $4$.`,
+     after:()=>`<div class="plot">${plot({xmin:-1,xmax:5,ymin:-2,ymax:6,u:38,x0:3,pieces:[{f:x=>x*x-2*x,a:-1,b:3,color:'#1a7f45'},{f:x=>4*x-9,a:3,b:5,color:'#1a7f45'}],crosses:[{x:3,y:3,color:'#1a7f45'}],labels:[{x:3.6,y:5.3,t:'glatt!',color:'#1a7f45'}]})}</div>`}
+   ]},
+ { title:'Das Wichtel-Gesetz', kind:'Station 6',
+   story:R`<span class="who">Ida:</span> „Schaut euch eure Ergebnisse von Station 4 noch einmal an: Bahn B und D waren differenzierbar – und beide auch stetig. Bahn A war stetig, aber <i>nicht</i> differenzierbar. Das passt zu dem Zusammenhang, den ihr im Unterricht besprochen habt. Wisst ihr ihn noch?“`,
+   steps:[
+    {type:'tf', q:R`Ida hat vier Aussagen ins Werkstattbuch geschrieben. Entscheide jeweils: wahr oder falsch?`,
+     items:[
+      {t:R`Ist $f$ an der Stelle $x_0$ differenzierbar, dann ist $f$ dort auch stetig.`, v:true},
+      {t:R`Ist $f$ an der Stelle $x_0$ stetig, dann ist $f$ dort auch differenzierbar.`, v:false},
+      {t:R`Hat der Graph von $f$ an der Stelle $x_0$ einen Sprung, dann ist $f$ dort nicht differenzierbar.`, v:true},
+      {t:R`Ist $f$ an der Stelle $x_0$ nicht differenzierbar, dann hat der Graph dort einen Sprung.`, v:false}],
+     tip:'Denke an Bahn A aus Station 4: stetig, aber mit Knick.',
+     help:'Aussage 2 und 4 werden beide durch Bahn A (Knick) widerlegt. Aussage 3 folgt aus Aussage 1: Wäre f dort differenzierbar, dann wäre f dort auch stetig – hätte also keinen Sprung.',
+     ok:R`Richtig! Aus Differenzierbarkeit folgt Stetigkeit, aber nicht umgekehrt.`},
+    {type:'mc', q:R`Welche Funktion ist ein <b>Gegenbeispiel</b> zur Aussage „Ist $f$ an der Stelle $x_0$ stetig, dann ist $f$ dort auch differenzierbar“?`,
+     opts:[R`$f(x)=|x|$ an der Stelle $x_0=0$`, R`$f(x)=x^2$ an der Stelle $x_0=0$`, R`$f(x)=\begin{cases}x & x\le 0\\ x+1 & x>0\end{cases}$ an der Stelle $x_0=0$`], ans:[0],
+     tip:'Ein Gegenbeispiel muss stetig sein, aber nicht differenzierbar.',
+     help:R`$x^2$ ist stetig und differenzierbar. Die dritte Funktion ist nicht stetig (Sprung). Bleibt die Betragsfunktion mit ihrem Knick.`,
+     ok:R`Richtig: $|x|$ ist bei $0$ stetig, hat aber einen Knick (links Steigung $-1$, rechts $1$) und ist dort nicht differenzierbar.`,
+     merke:R`<div class="merke"><h3>Zur Erinnerung: Stetigkeit und Differenzierbarkeit</h3>
+       Ist $f$ an der Stelle $x_0$ <b>differenzierbar</b>, so ist $f$ dort auch <b>stetig</b>.<br>
+       Die Umkehrung gilt nicht: Eine stetige Funktion kann an einer Stelle einen <b>Knick</b> haben und ist dort dann nicht differenzierbar (Beispiel: $f(x)=|x|$ bei $x_0=0$).<br>
+       Folgerung: Ist $f$ an der Stelle $x_0$ <b>nicht stetig</b> (Sprung), so ist $f$ dort auch <b>nicht differenzierbar</b>.</div>`}
+   ]},
+ { title:'Weihnachtsklassiker-Hitparade', kind:'Rätsel', riddle:true,
+   story:R`<span class="who">Wichtel Pelle</span> hat das Werkstatt-Radio laut gedreht: „Beim Packen läuft bei uns immer Musik. Aber in welcher Reihenfolge sind die Lieder entstanden?“`,
+   steps:[
+    {type:'order', q:R`Tippe die Weihnachtsklassiker der Reihe nach an: <b>das älteste zuerst</b>.`,
+     items:['„Jingle Bells“','„All I Want for Christmas Is You“','„Stille Nacht, heilige Nacht“','„Last Christmas“','„White Christmas“'],
+     ans:[2,0,4,3,1], years:['1857','1994','1818','1984','1942'],
+     tip:'Eines der Lieder ist über 200 Jahre alt und kommt aus Österreich. Zwei stammen aus der Pop-Zeit nach 1980.',
+     help:'„Stille Nacht“ stammt aus dem 19. Jahrhundert, ebenso „Jingle Bells“ (etwas später). „White Christmas“ ist ein Filmsong aus den 1940er-Jahren. „Last Christmas“ (1980er) ist älter als „All I Want for Christmas Is You“ (1990er).',
+     ok:'Richtig! Stille Nacht (1818) – Jingle Bells (1857) – White Christmas (1942) – Last Christmas (1984) – All I Want for Christmas Is You (1994).'}
+   ]},
+ { title:'Die Sprungschanze', kind:'Station 7',
+   story:R`<span class="who">Ida:</span> „Für den Abflug baut ihr eine Startrampe: erst ein Parabelstück, dann geht es geradlinig weiter. Der Übergang muss <i>glatt</i> sein – kein Sprung und kein Knick!“`,
+   pre:R`<div class="formula">$$r(x)=\begin{cases} 0{,}5x^2+1 & \text{für } x\le 2\\[2pt] a\cdot x+b & \text{für } x>2\end{cases}$$</div>`,
+   steps:[
+    {type:'num', q:R`Berechne mit der h-Methode die Steigung des Parabelstücks an der Stelle $2$: $\;\lim\limits_{h\to 0^-}\dfrac{0{,}5(2+h)^2+1-3}{h}=$`, ans:2,
+     tip:R`Multipliziere $0{,}5(2+h)^2$ aus und vereinfache den Zähler.`,
+     help:R`$0{,}5(4+4h+h^2)+1-3=2+2h+0{,}5h^2-2=2h+0{,}5h^2$. Geteilt durch $h$: $2+0{,}5h\to 2$.`,
+     ok:R`Richtig: $\dfrac{2h+0{,}5h^2}{h}=2+0{,}5h\to 2$.`},
+    {type:'num', q:R`Die Gerade $a\cdot x+b$ hat überall die Steigung $a$. Wie groß muss $a$ sein, damit an der Stelle $2$ kein Knick entsteht? &nbsp; $a=$`, ans:2,
+     tip:'Kein Knick: Die Steigungen von links und rechts müssen übereinstimmen.', help:R`Rechtsseitiger Grenzwert $=a$, linksseitiger $=2$.`,
+     ok:R`Richtig: $a=2$.`},
+    {type:'num', q:R`Bestimme jetzt $b$ so, dass $r$ an der Stelle $2$ auch stetig ist. &nbsp; $b=$`, ans:-1,
+     tip:R`Der Parabelwert an der Stelle 2 ist $r(2)=3$. Die Gerade $2x+b$ muss an der Stelle 2 denselben Wert haben.`,
+     help:R`$2\cdot 2+b=3 \Rightarrow b=\ldots$`,
+     ok:R`Richtig: $4+b=3\Rightarrow b=-1$. Die Rampe $r$ ist an der Stelle 2 stetig <i>und</i> differenzierbar.`,
+     wrongNum:v=>v===1?R`Vorzeichen prüfen: $2\cdot 2+1=5\neq 3$.`:null,
+     after:()=>`<div class="plot">${plot({xmin:-1,xmax:5,ymin:-1,ymax:8,u:36,x0:2,pieces:[{f:x=>0.5*x*x+1,a:-1,b:2,color:'#1f5fbf'},{f:x=>2*x-1,a:2,b:5,color:'#c62828'}],crosses:[{x:2,y:3,color:'#333'}],labels:[{x:-0.8,y:3.2,t:'Parabelstück',color:'#1f5fbf'},{x:3.0,y:7.2,t:'Gerade',color:'#c62828'}]})}</div>`}
+   ]},
+ { title:'Pelles Prüfbericht', kind:'Station 8',
+   story:R`<span class="who">Wichtel Pelle</span> stürmt herein: „Ich habe die letzte Teilstrecke schon geprüft, wir können los!“ Er zeigt seine Rechnung:`,
+   pre:R`<div class="formula">$$g(x)=\begin{cases} x^2 & \text{für } x\le 1\\[2pt] x^2+2 & \text{für } x>1\end{cases}$$
+   <b>Pelle:</b> „Links: $\;\lim\limits_{h\to 0^-}\dfrac{(1+h)^2-1}{h}=\lim\limits_{h\to 0^-}(2+h)=2$.<br>
+   Rechts: $\;\lim\limits_{h\to 0^+}\dfrac{(1+h)^2+2-3}{h}=\lim\limits_{h\to 0^+}(2+h)=2$.<br>
+   Beide Grenzwerte sind gleich, also ist $g$ an der Stelle $1$ differenzierbar.“</div>`,
+   steps:[
+    {type:'num', q:R`Berechne zuerst den Funktionswert $g(1)$. &nbsp; $g(1)=$`, ans:1,
+     tip:R`Für $x\le 1$ gilt der obere Term. Gehört $1$ dazu?`, help:R`$1\le 1$, also $g(1)=1^2=1$.`,
+     ok:R`Richtig: $g(1)=1$.`,
+     wrongNum:v=>v===3?R`Achtung: $x^2+2$ gilt nur für $x>1$. Für $x=1$ gilt der obere Term.`:null},
+    {type:'mc', q:R`Beurteile Pelles Prüfbericht.`,
+     opts:[R`Pelle hat recht: Beide Grenzwerte sind $2$, also ist $g$ differenzierbar.`,
+           R`Pelle hat rechts $g(1)=3$ statt $g(1)=1$ eingesetzt. Außerdem springt der Graph bei $1$: $g$ ist dort nicht stetig und damit auch nicht differenzierbar.`,
+           R`Pelle hat nur links falsch gerechnet. Richtig wäre links der Grenzwert $1$, also ist $g$ nicht differenzierbar.`,
+           R`$g$ ist an der Stelle $1$ stetig, aber nicht differenzierbar, weil der Graph dort einen Knick hat.`], ans:[1],
+     tip:R`Setze $1$ in beide Teilterme ein. Was sagt das Wichtel-Gesetz aus Station 6 über Funktionen mit Sprung?`,
+     help:R`Links nähern sich die Werte $1$, rechts aber $3$: Der Graph springt. Ohne Stetigkeit keine Differenzierbarkeit. Rechts müsste im Zähler $-g(1)=-1$ stehen, nicht $-3$.`,
+     ok:R`Richtig! Mit dem korrekten $g(1)=1$ ergibt sich rechts $\dfrac{(1+h)^2+2-1}{h}=\dfrac{2+2h+h^2}{h}$, und das wächst für $h\to 0^+$ über alle Grenzen. Kein Wunder: $g$ springt bei $1$ und ist deshalb nicht differenzierbar.`,
+     after:()=>`<div class="plot">${plot({xmin:-2,xmax:3,ymin:-1,ymax:7,u:38,x0:1,pieces:[{f:x=>x*x,a:-2,b:1,color:'#c62828'},{f:x=>x*x+2,a:1,b:3,color:'#c62828'}],crosses:[{x:1,y:1,color:'#333'}],labels:[{x:1.15,y:3.1,t:'Sprung!',color:'#c62828'}]})}</div>`}
+   ]}
+];
+
+/* ---------- Zustand ---------- */
+const S = { st:0, step:0, letters:[], started:false, finished:false, t0:null, attempts:0 };
+const TOTAL = 35*60;
+const KEY = 'exitroom_schlitten_v1';
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify({st:S.st,letters:S.letters,t0:S.t0,finished:S.finished})); }catch(e){} }
+function load(){ try{ const d=JSON.parse(localStorage.getItem(KEY)||'null'); if(d&&d.t0&&Date.now()-d.t0<3*3600*1000){ Object.assign(S,d); S.step=0; S.started=true; } }catch(e){} }
+
+function math(el){ if(window.renderMathInElement) renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false}); }
+
+function drawHeader(){
+  const box=$('#letters'); box.innerHTML='';
+  for(let i=0;i<LETTERS.length;i++){ const d=document.createElement('div'); d.className='lt'+(S.letters[i]?' got':''); d.textContent=S.letters[i]||'?'; box.appendChild(d); }
+  const done = S.finished ? 1 : (S.st + (S.step/(STATIONS[S.st]?STATIONS[S.st].steps.length:1)))/(STATIONS.length+1);
+  $('#bar').style.width=(100*done).toFixed(1)+'%';
+}
+function tick(){
+  if(!S.t0){ $('#timer').textContent='35:00'; return; }
+  let rest = TOTAL - Math.floor((Date.now()-S.t0)/1000);
+  const el=$('#timer');
+  if(S.finished){ return; }
+  if(rest<=0){ el.textContent='Zeit!'; el.classList.add('low'); return; }
+  el.textContent=String(Math.floor(rest/60)).padStart(2,'0')+':'+String(rest%60).padStart(2,'0');
+  el.classList.toggle('low', rest<=5*60);
+}
+setInterval(tick,1000);
+
+/* ---------- Seitenaufbau ---------- */
+let CUR = null; // aktueller Schritt-Controller (für Lehrer-Shortcut)
+
+function showIntro(){
+  CUR = {solve:()=>startGame()};
+  $('#main').innerHTML = `<div class="card intro">
+    <h2>🦌 Heiligabend, 17:30 Uhr am Nordpol</h2>
+    <div class="story">Der Flugcomputer des Weihnachtsschlittens ist abgestürzt. Ingenieurin <b>Ida</b> hat die neue Flugroute aus <b>Funktionsstücken</b> zusammengesetzt. Doch an den Nahtstellen darf der Schlitten weder <b>springen</b> noch <b>ruckeln</b> – sonst fallen die Geschenke heraus!<br><br>
+    Repariert die Route Station für Station. Jede Station verrät euch einen <b>Buchstaben</b>. Am Ende ergeben die Buchstaben das <b>Startwort</b> für den Flugcomputer.<br><br>
+    🎁 8 Stationen + 2 Weihnachtsrätsel &nbsp;·&nbsp; ⏱ 35 Minuten bis zum Abflug</div>
+    <p class="kbd">Eingaben: Dezimalkomma, Potenzen mit ^ (z.&nbsp;B. <code>2x^2</code>). Zu jeder Aufgabe gibt es 💡&nbsp;Tipp und 🔍&nbsp;Hilfe.</p>
+    <div class="center"><button class="b red" id="go" style="font-size:1.15rem;padding:10px 28px">🛷 Los geht's!</button></div></div>`;
+  $('#go').onclick=startGame;
+  drawHeader();
+}
+function startGame(){ S.started=true; S.t0=Date.now(); S.st=0; S.step=0; S.letters=[]; S.finished=false; save(); showStation(); tick(); }
+
+function showStation(){
+  if(S.st>=STATIONS.length){ showFinal(); return; }
+  const st=STATIONS[S.st];
+  const m=$('#main');
+  m.innerHTML = `<div class="card"><div class="st-head"><span class="st-badge ${st.riddle?'riddle':''}">${st.riddle?'🎄 ':'🛷 '}${st.kind}</span><h2>${st.title}</h2></div>
+    <div class="story">${st.story}</div>${st.pre||''}<div id="steps"></div><div id="unlock"></div></div>`;
+  math(m);
+  S.step=0; drawHeader(); renderStep();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function renderStep(){
+  const st=STATIONS[S.st];
+  if(S.step>=st.steps.length){ unlockLetter(); return; }
+  const sp=st.steps[S.step];
+  const wrap=document.createElement('div'); wrap.className='step';
+  const n = st.steps.length>1 ? `<span class="num">${S.step+1}</span>` : '';
+  wrap.innerHTML=`<div class="q">${n}${sp.q}</div><div class="body"></div>
+    <div class="btns"><button class="b main chk">Prüfen</button><button class="b tipb">💡 Tipp</button><button class="b helpb">🔍 Hilfe</button><button class="b solb" style="display:none">Lösung anzeigen</button></div>
+    <div class="fb"></div><div class="extra"></div>`;
+  $('#steps').appendChild(wrap);
+  const body=wrap.querySelector('.body'), fb=wrap.querySelector('.fb');
+  let wrongs=0;
+  const say=(cls,html)=>{ fb.className='fb '+cls; fb.innerHTML=html; math(fb); };
+  wrap.querySelector('.tipb').onclick=()=>say('tip','💡 '+sp.tip);
+  wrap.querySelector('.helpb').onclick=()=>say('help','🔍 '+sp.help);
+  const solB=wrap.querySelector('.solb');
+  const btns=wrap.querySelector('.btns');
+  let ctl;
+
+  function success(){
+    wrap.classList.add('done'); btns.style.display='none';
+    say('ok','✅ '+sp.ok);
+    const ex=wrap.querySelector('.extra');
+    if(sp.after){ ex.innerHTML+=sp.after(); }
+    if(sp.merke){ ex.innerHTML+=sp.merke; }
+    if(sp.shot){ ex.innerHTML+=`<div class="shot on">📸 <b>Screenshot fürs Heft!</b> Halte den Merke-Kasten jetzt mit einem Screenshot in deinem Heft fest.<small>iPad: Ein/Aus-Taste + Lauter-Taste · Surface: Windows + Umschalt + S</small></div>`; }
+    math(ex);
+    S.step++; drawHeader();
+    const next=()=>{ renderStep(); };
+    if(sp.shot){ // vor dem Weitergehen Zeit für den Screenshot lassen
+      const b=document.createElement('button'); b.className='b go'; b.textContent='Screenshot gemacht – weiter'; b.style.marginTop='8px';
+      ex.appendChild(b); b.onclick=()=>{ b.remove(); next(); };
+      CUR={solve:()=>{ b.click(); }};
+      ex.querySelector('.merke').scrollIntoView({behavior:'smooth',block:'start'});
+    } else next();
+  }
+  function fail(msg){
+    wrongs++; say('bad','❌ '+msg);
+    if(wrongs>=2) solB.style.display='';
+  }
+
+  if(sp.type==='term'||sp.type==='num'||sp.type==='text'){
+    const inp=document.createElement('input'); inp.className='f'+(sp.type==='num'?' short':''); inp.setAttribute('autocapitalize','off'); inp.setAttribute('autocorrect','off'); inp.setAttribute('spellcheck','false');
+    inp.inputMode = sp.type==='num' ? 'decimal' : 'text';
+    const row=document.createElement('div'); row.className='row'; row.appendChild(inp);
+    const pv=document.createElement('span'); pv.className='preview'; row.appendChild(pv);
+    body.appendChild(row);
+    if(sp.type==='term'){
+      inp.placeholder='Term mit '+sp.v;
+      inp.addEventListener('input',()=>{ inp.classList.remove('ok','bad'); try{ if(inp.value.trim()){ parseTerm(inp.value,sp.v); pv.innerHTML=katex.renderToString(texTerm(inp.value).replace(/\^(\d+)/g,'^{$1}'),{throwOnError:false}); } else pv.innerHTML=''; }catch(e){ pv.textContent=''; } });
+    } else inp.addEventListener('input',()=>inp.classList.remove('ok','bad'));
+    const check=()=>{
+      const val=inp.value.trim();
+      if(!val){ fail('Gib zuerst etwas ein.'); return; }
+      if(sp.type==='num'){
+        const v=parseNum(val);
+        if(isNaN(v)){ inp.classList.add('bad'); fail('Bitte eine Zahl eingeben (Dezimalkomma, z. B. −2 oder 1,5).'); return; }
+        if(Math.abs(v-sp.ans)<1e-6){ inp.classList.add('ok'); inp.disabled=true; success(); }
+        else { inp.classList.add('bad'); fail((sp.wrongNum&&sp.wrongNum(v))||'Das stimmt noch nicht. Schau dir den Tipp an.'); }
+      } else if(sp.type==='text'){
+        const v=val.toLowerCase().replace(/[^a-zäöüß]/g,'');
+        if(sp.ans.includes(v)){ inp.classList.add('ok'); inp.disabled=true; success(); }
+        else { inp.classList.add('bad'); fail('Leider nicht. Lies das Rätsel noch einmal genau.'); }
+      } else {
+        let f;
+        try{ f=parseTerm(val,sp.v); f(1); }catch(e){ inp.classList.add('bad'); fail(e.message+' Erlaubt sind Zahlen, '+sp.v+', + − * / ^ und Klammern.'); return; }
+        const g=parseTerm(sp.ans,sp.v);
+        if(sameTerm(f,g)){
+          if(sp.simple){
+            if(/[()]/.test(val)){ inp.classList.add('bad'); fail('Der Wert stimmt, aber es stehen noch Klammern da. Löse sie auf und fasse zusammen!'); return; }
+            const parts=val.replace(/[−–]/g,'-').replace(/\s+/g,'').replace(/^-/,'').split(/[+-]/).filter(t=>t);
+            const deg=parts.map(t=>/x\^?3|x³/.test(t)?3:/x\^2|x²/.test(t)?2:/x/.test(t)?1:0);
+            if(new Set(deg).size<deg.length){ inp.classList.add('bad'); fail('Der Wert stimmt, aber du kannst noch gleichartige Terme zusammenfassen.'); return; }
+          }
+          if(sp.noDiv && /\//.test(val)){ inp.classList.add('bad'); fail(R`Der Wert stimmt, aber es steht noch ein Bruch da. Kürze $h$ heraus, damit man später $h=0$ einsetzen darf!`); return; }
+          inp.classList.add('ok'); inp.disabled=true; success();
+        } else { inp.classList.add('bad'); fail((sp.wrong&&sp.wrong(f))||'Der Term ist noch nicht richtig. Tipp: Rechne den Zähler Schritt für Schritt aus.'); }
+      }
+    };
+    inp.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey){ e.preventDefault(); check(); } });
+    wrap.querySelector('.chk').onclick=check;
+    const fill=()=>{ inp.value = sp.type==='num' ? String(sp.ans).replace('.',',') : (sp.type==='text'? 'Tannenbaum' : sp.ans); inp.dispatchEvent(new Event('input')); };
+    solB.onclick=()=>{ fill(); say('sol','Lösung: '+(sp.type==='term'? '$'+texTerm(sp.ans).replace(/\^(\d+)/g,'^{$1}')+'$' : inp.value)+' – vergleiche mit deinem Ergebnis und klicke dann auf „Prüfen“.'); };
+    ctl={solve:()=>{ fill(); check(); }};
+    setTimeout(()=>{ if(!('ontouchstart' in window)) inp.focus({preventScroll:true}); },50);
+  }
+  else if(sp.type==='mc'){
+    let sel=null;
+    sp.opts.forEach((o,i)=>{ const b=document.createElement('button'); b.className='opt'; b.innerHTML=o; b.onclick=()=>{ if(wrap.classList.contains('done')) return; body.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel','bad')); b.classList.add('sel'); sel=i; }; body.appendChild(b); });
+    const check=()=>{
+      if(sel===null){ fail('Wähle zuerst eine Antwort aus.'); return; }
+      const b=body.querySelectorAll('.opt')[sel];
+      if(sp.ans.includes(sel)){ b.classList.remove('sel'); b.classList.add('ok'); success(); }
+      else { b.classList.remove('sel'); b.classList.add('bad'); fail('Diese Antwort stimmt nicht. Schau dir den Tipp an.'); }
+    };
+    wrap.querySelector('.chk').onclick=check;
+    solB.onclick=()=>{ say('sol','Lösung: '+sp.opts[sp.ans[0]]); };
+    ctl={solve:()=>{ body.querySelectorAll('.opt')[sp.ans[0]].click(); check(); }};
+  }
+  else if(sp.type==='tf'){
+    const val=sp.items.map(()=>null);
+    sp.items.forEach((it,i)=>{
+      const r=document.createElement('div'); r.className='wf';
+      r.innerHTML=`<div>${it.t}</div><div class="tf"><button data-v="1">wahr</button><button data-v="0">falsch</button></div>`;
+      r.querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(wrap.classList.contains('done')) return; r.querySelectorAll('button').forEach(x=>x.classList.remove('sel','ok','bad')); b.classList.add('sel'); val[i]=b.dataset.v==='1'; });
+      body.appendChild(r);
+    });
+    const check=()=>{
+      if(val.some(v=>v===null)){ fail('Entscheide bei allen vier Aussagen.'); return; }
+      let nWrong=0;
+      body.querySelectorAll('.wf').forEach((r,i)=>{ const b=r.querySelector('button.sel'); b.classList.remove('sel'); const ok=val[i]===sp.items[i].v; b.classList.add(ok?'ok':'bad'); if(!ok) nWrong++; });
+      if(!nWrong) success();
+      else {
+        let msg=`${nWrong} ${nWrong===1?'Aussage ist':'Aussagen sind'} falsch eingeschätzt (rot markiert).`;
+        if(val[1]===true) msg+=R` Denke bei Aussage 2 an Bahn A aus Station 4: stetig, aber Knick.`;
+        fail(msg);
+      }
+    };
+    wrap.querySelector('.chk').onclick=check;
+    solB.onclick=()=>{ say('sol','Lösung: '+sp.items.map((it,i)=>`(${i+1}) ${it.v?'wahr':'falsch'}`).join(' · ')); };
+    ctl={solve:()=>{ body.querySelectorAll('.wf').forEach((r,i)=>r.querySelectorAll('button')[sp.items[i].v?0:1].click()); check(); }};
+  }
+  else if(sp.type==='graphs'){
+    const gw=document.createElement('div'); gw.className='gwrap'; body.appendChild(gw);
+    const sel=new Set();
+    G3.forEach((g,i)=>{ const b=document.createElement('button'); b.className='gcard'; b.innerHTML=`Bahn ${g.k}${miniPlot(g)}`;
+      b.onclick=()=>{ if(wrap.classList.contains('done')) return; gw.querySelectorAll('.gcard').forEach(x=>x.classList.remove('ok','bad')); if(sel.has(i)){sel.delete(i);b.classList.remove('sel');} else {sel.add(i);b.classList.add('sel');} };
+      gw.appendChild(b); });
+    const want=G3.map((g,i)=>g[sp.key]?i:-1).filter(i=>i>=0);
+    const check=()=>{
+      if(!sel.size){ fail('Tippe mindestens eine Bahn an.'); return; }
+      const cards=gw.querySelectorAll('.gcard');
+      const okAll = want.length===sel.size && want.every(i=>sel.has(i));
+      if(okAll){ cards.forEach((c,i)=>{ c.classList.remove('sel'); if(sel.has(i)) c.classList.add('ok'); }); success(); return; }
+      let wrongSel=[...sel].filter(i=>!want.includes(i)), missing=want.filter(i=>!sel.has(i));
+      let msg='Noch nicht ganz.';
+      if(wrongSel.length) msg+=` ${wrongSel.map(i=>'Bahn '+G3[i].k).join(', ')} ${wrongSel.length>1?'passen':'passt'} nicht.`;
+      if(missing.length) msg+=` Es fehlt noch ${missing.length===1?'eine Bahn':missing.length+' Bahnen'}.`;
+      if(sp.key==='diff' && sel.has(2)) msg+=' Bei C sind die Stücke parallel – aber kann man über einen Sprung hinweg „glatt“ fliegen?';
+      fail(msg);
+    };
+    wrap.querySelector('.chk').onclick=check;
+    solB.onclick=()=>{ say('sol','Lösung: '+want.map(i=>'Bahn '+G3[i].k).join(', ')); };
+    ctl={solve:()=>{ gw.querySelectorAll('.gcard').forEach((c,i)=>{ if(want.includes(i)!==sel.has(i)) c.click(); }); check(); }};
+  }
+  else if(sp.type==='order'){
+    const box=document.createElement('div'); box.className='order'; body.appendChild(box);
+    let seq=[];
+    const draw=()=>{ box.querySelectorAll('.opt').forEach((b,i)=>{ const r=seq.indexOf(i); b.classList.toggle('sel',r>=0); b.querySelector('.rank').textContent=r>=0?r+1:''; }); };
+    sp.items.forEach((t,i)=>{ const row=document.createElement('div'); row.className='orow'; const b=document.createElement('button'); b.className='opt'; b.innerHTML=`<span class="rank"></span><span>🎵 ${t}</span><span class="yr" style="margin-left:auto;font-weight:800;color:var(--green)"></span>`;
+      row.appendChild(b);
+      if(sp.listen){ const a=document.createElement('a'); a.className='listen'; a.href='https://www.youtube.com/results?search_query='+encodeURIComponent(sp.listen[i]); a.target='_blank'; a.rel='noopener'; a.textContent='🎧 Reinhören'; row.appendChild(a); }
+      b.onclick=()=>{ if(wrap.classList.contains('done')) return; box.querySelectorAll('.opt').forEach(x=>x.classList.remove('ok','bad')); const r=seq.indexOf(i); if(r>=0) seq.splice(r,1); else seq.push(i); draw(); };
+      box.appendChild(row); });
+    const reset=document.createElement('button'); reset.className='b'; reset.textContent='↺ Reihenfolge löschen'; reset.onclick=()=>{ if(wrap.classList.contains('done')) return; seq=[]; box.querySelectorAll('.opt').forEach(x=>x.classList.remove('ok','bad')); draw(); }; body.appendChild(reset);
+    const check=()=>{
+      if(seq.length<sp.items.length){ fail('Tippe alle Lieder der Reihe nach an.'); return; }
+      const bs=box.querySelectorAll('.opt'); let nRight=0;
+      seq.forEach((i,r)=>{ const ok=sp.ans[r]===i; bs[i].classList.add(ok?'ok':'bad'); if(ok) nRight++; });
+      if(nRight===sp.items.length){ reset.remove(); bs.forEach((b,i)=>b.querySelector('.yr').textContent=sp.years[i]); success(); }
+      else fail(`${nRight} von ${sp.items.length} Liedern stehen am richtigen Platz (grün).`);
+    };
+    wrap.querySelector('.chk').onclick=check;
+    solB.onclick=()=>{ say('sol','Lösung: '+sp.ans.map(i=>sp.items[i]).join(' → ')); };
+    ctl={solve:()=>{ seq=sp.ans.slice(); draw(); check(); }};
+  }
+  math(wrap);
+  CUR=ctl;
+  if(S.step>0) wrap.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function unlockLetter(){
+  const L=LETTERS[S.st]; S.letters[S.st]=L; save(); drawHeader();
+  const last = S.st===STATIONS.length-1;
+  const u=$('#unlock');
+  u.innerHTML=`<div class="unlock">🔓 <b>${STATIONS[S.st].riddle?'Rätsel gelöst':'Station geschafft'}!</b> Euer Buchstabe:<br><div class="big">${L}</div><br>
+    <button class="b go" id="nextSt">${last?'🎁 Zum Flugcomputer':'Weiter zur nächsten Station ➜'}</button></div>`;
+  $('#nextSt').onclick=()=>{ S.st++; S.step=0; save(); showStation(); };
+  CUR={solve:()=>$('#nextSt').click()};
+  setTimeout(()=>u.scrollIntoView({behavior:'smooth',block:'center'}),150);
+}
+
+function showFinal(){
+  const m=$('#main');
+  m.innerHTML=`<div class="card"><div class="st-head"><span class="st-badge">🎁 Finale</span><h2>Der Flugcomputer</h2></div>
+    <div class="story"><span class="who">Ida:</span> „Die Route ist repariert! Jetzt braucht der Flugcomputer nur noch das Startwort. Das Startwort ist mein Lieblingsplätzchen – sternförmig, mit weißem Zuckerguss und Zimtduft. Leider sind eure Buchstaben durcheinandergeraten …“</div>
+    <p>Tippe die Buchstaben in der richtigen Reihenfolge an:</p>
+    <div class="slots" id="slots"></div><div class="tiles" id="tiles"></div>
+    <div class="btns" style="justify-content:center"><button class="b" id="undo">↺ Neu legen</button><button class="b main" id="fchk">Startwort prüfen</button></div>
+    <div class="fb" id="ffb"></div><div id="end"></div></div>`;
+  const tiles=$('#tiles'), slots=$('#slots'); let pick=[];
+  const drawF=()=>{ slots.innerHTML=''; for(let i=0;i<WORD.length;i++){ const d=document.createElement('div'); d.className='slot'; d.textContent=pick[i]!==undefined?S.letters[pick[i]]:''; slots.appendChild(d);} tiles.querySelectorAll('.tile').forEach((t,i)=>t.disabled=pick.includes(i)); };
+  S.letters.forEach((L,i)=>{ const t=document.createElement('button'); t.className='tile'; t.textContent=L; t.onclick=()=>{ if(pick.length<WORD.length&&!pick.includes(i)){ pick.push(i); drawF(); } }; tiles.appendChild(t); });
+  $('#undo').onclick=()=>{ pick=[]; $('#ffb').className='fb'; drawF(); };
+  const fchk=()=>{
+    const w=pick.map(i=>S.letters[i]).join('');
+    const fb=$('#ffb');
+    if(w.length<WORD.length){ fb.className='fb bad'; fb.textContent='Es fehlen noch Buchstaben.'; return; }
+    if(w===WORD){ fb.className='fb ok'; fb.innerHTML='✅ Startwort akzeptiert: <b>ZIMTSTERNE</b>'; slots.querySelectorAll('.slot').forEach(s=>s.classList.add('ok')); finish(); }
+    else { fb.className='fb bad'; fb.textContent='Der Flugcomputer piept nur. Probiert eine andere Reihenfolge!'; }
+  };
+  $('#fchk').onclick=fchk;
+  drawF(); drawHeader();
+  CUR={solve:()=>{ pick=[]; const used=new Set(); for(const ch of WORD){ const i=S.letters.findIndex((L,k)=>L===ch&&!used.has(k)); used.add(i); pick.push(i);} drawF(); fchk(); }};
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function finish(){
+  if(S.finished) return;
+  S.finished=true; save(); drawHeader();
+  const used = S.t0 ? Math.floor((Date.now()-S.t0)/1000) : 0;
+  $('#end').innerHTML=`<div class="unlock" style="margin-top:14px"><div style="font-size:3rem">🛷🦌🦌✨</div>
+    <h2 style="font-family:'Mountains of Christmas',serif;font-size:2rem;margin:4px 0;color:var(--red)">Der Schlitten hebt ab!</h2>
+    Dank euch fliegt der Weihnachtsmann ohne Sprung und ohne Knick um die Welt.<br>
+    Eure Zeit: <b>${Math.floor(used/60)} min ${used%60} s</b><br><br>
+    <b>Frohe Weihnachten! 🎄</b></div>`;
+  CUR=null;
+  if(window.confetti){ confetti({particleCount:160,spread:90,origin:{y:.6}}); setTimeout(()=>confetti({particleCount:120,spread:120,origin:{y:.4},colors:['#c62828','#1a7f45','#e0a800','#ffffff']}),500); }
+  $('#end').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+/* ---------- Lehrer-Shortcut: Strg/Cmd + Umschalt + Enter ---------- */
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); if(CUR&&CUR.solve) CUR.solve(); }
+},true);
+
+/* ---------- Schnee ---------- */
+(function(){ const s=$('#snow'); for(let i=0;i<28;i++){ const f=document.createElement('div'); f.className='flake'; f.textContent=Math.random()<.5?'❄':'•'; f.style.left=(Math.random()*100)+'vw'; f.style.fontSize=(8+Math.random()*14)+'px'; f.style.animationDuration=(9+Math.random()*12)+'s'; f.style.animationDelay=(-Math.random()*20)+'s'; s.appendChild(f);} })();
+
+/* ---------- Start ---------- */
+load();
+if(S.finished){ S.finished=false; S.t0=null; S.letters=[]; S.st=0; save(); }
+if(S.started && S.t0){ showStation(); } else showIntro();
+tick();
+</script>
+</body>
+</html>
